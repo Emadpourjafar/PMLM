@@ -185,23 +185,19 @@ function fillCurrencySelect() {
   select.value = current;
 }
 
-function renderTable() {
-  const key = $("#productCurrency").value;
-  $("#suggestedHeading").textContent = key
-    ? `${t("th_suggested")} (${cUnit(key)})`
-    : t("th_suggested");
-  const list = visibleProducts();
-  if (!list.length) {
-    $("#productTableBody").innerHTML = `<tr><td colspan="6" class="empty-state">${t("no_results")}</td></tr>`;
-    return;
-  }
-  $("#productTableBody").innerHTML = list.map(product => {
-    const stoppedAttr = isStopped(product) ? ' class="stopped"' : "";
-    const image = safeUrl(product.imageUrl);
-    const imageCell = image
-      ? `<a class="table-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener">${imageMarkup(product, "table-image")}<span>${t("view_image")}</span></a>`
-      : `<span class="muted">${t("no_image_cell")}</span>`;
-    return `<tr>
+/* ---------- بارگذاری تدریجی (اسکرول بی‌پایان): هر بار ۲۰ محصول ---------- */
+const PAGE_SIZE = "IntersectionObserver" in window ? 20 : Infinity;
+let shownCount = PAGE_SIZE;   // تعداد محصولاتی که اجازه نمایش دارند
+let filtered = [];            // نتیجه‌ی فعلی جستجو
+let loadObserver = null;
+
+function rowHtml(product, key) {
+  const stoppedAttr = isStopped(product) ? ' class="stopped"' : "";
+  const image = safeUrl(product.imageUrl);
+  const imageCell = image
+    ? `<a class="table-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener">${imageMarkup(product, "table-image")}<span>${t("view_image")}</span></a>`
+    : `<span class="muted">${t("no_image_cell")}</span>`;
+  return `<tr>
       <td class="product-name">${escapeHtml(product.name)}</td>
       <td><span dir="ltr">${escapeHtml(volumeText(product))}</span></td>
       <td${stoppedAttr}>${formatToman(representativePrice(product))}</td>
@@ -209,23 +205,15 @@ function renderTable() {
       <td class="suggested${isStopped(product) ? " stopped" : ""}">${suggestedText(product, key)}</td>
       <td>${imageCell}</td>
     </tr>`;
-  }).join("");
 }
 
-function renderCards() {
-  const key = $("#productCurrency").value;
-  const list = visibleProducts();
-  if (!list.length) {
-    $("#cardsContainer").innerHTML = `<div class="card empty-state search-empty">${t("no_results")}</div>`;
-    return;
-  }
-  $("#cardsContainer").innerHTML = list.map(product => {
-    const off = isStopped(product) ? ' class="stopped"' : "";
-    const imageUrl = safeUrl(product.imageUrl);
-    const cardImage = imageUrl
-      ? `<a class="card-image-link" href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener" aria-label="${t("view_image")}">${imageMarkup(product, "product-card-image")}</a>`
-      : imageMarkup(product, "product-card-image");
-    return `<article class="product-card card">
+function cardHtml(product, key) {
+  const off = isStopped(product) ? ' class="stopped"' : "";
+  const imageUrl = safeUrl(product.imageUrl);
+  const cardImage = imageUrl
+    ? `<a class="card-image-link" href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener" aria-label="${t("view_image")}">${imageMarkup(product, "product-card-image")}</a>`
+    : imageMarkup(product, "product-card-image");
+  return `<article class="product-card card">
       ${cardImage}
       <div class="card-title">
         <h3>${escapeHtml(product.name)}</h3>
@@ -237,13 +225,59 @@ function renderCards() {
         <div class="card-suggested"><small>${t("th_suggested")}</small><b${off}>${suggestedText(product, key)}</b></div>
       </div>
     </article>`;
-  }).join("");
+}
+
+// نشانگر «بارگذاری بیشتر»: فقط وقتی محصول نمایش‌داده‌نشده باقی مانده باشد دیده می‌شود
+function updateLoadMore() {
+  const more = filtered.length > shownCount;
+  const marker = $("#loadMore");
+  marker.hidden = !more;
+  if (!loadObserver) return;
+  loadObserver.unobserve(marker);
+  if (more) loadObserver.observe(marker);
+}
+
+function loadMore() {
+  if (filtered.length <= shownCount) return;
+  const key = $("#productCurrency").value;
+  const from = shownCount;
+  shownCount = from + PAGE_SIZE;
+  const chunk = filtered.slice(from, shownCount);
+  if (currentView === "table") {
+    $("#productTableBody").insertAdjacentHTML("beforeend", chunk.map(product => rowHtml(product, key)).join(""));
+  } else {
+    $("#cardsContainer").insertAdjacentHTML("beforeend", chunk.map(product => cardHtml(product, key)).join(""));
+  }
+  updateLoadMore();
+}
+
+function renderTable() {
+  const key = $("#productCurrency").value;
+  $("#suggestedHeading").textContent = key
+    ? `${t("th_suggested")} (${cUnit(key)})`
+    : t("th_suggested");
+  if (!filtered.length) {
+    $("#productTableBody").innerHTML = `<tr><td colspan="6" class="empty-state">${t("no_results")}</td></tr>`;
+    return;
+  }
+  $("#productTableBody").innerHTML = filtered.slice(0, shownCount).map(product => rowHtml(product, key)).join("");
+}
+
+function renderCards() {
+  const key = $("#productCurrency").value;
+  if (!filtered.length) {
+    $("#cardsContainer").innerHTML = `<div class="card empty-state search-empty">${t("no_results")}</div>`;
+    return;
+  }
+  $("#cardsContainer").innerHTML = filtered.slice(0, shownCount).map(product => cardHtml(product, key)).join("");
 }
 
 function render() {
+  filtered = visibleProducts();
   if (currentView === "table") renderTable();
   else renderCards();
-  const shown = visibleProducts().length;
+  updateLoadMore();
+  const shown = filtered.length;
   const searching = ($("#productSearch")?.value || "").trim() !== "";
   $("#productCount").textContent = searching
     ? t("count_filtered", fmt(shown), fmt(products.length))
@@ -484,7 +518,12 @@ window.onLangChange = function () {
 
 fillCurrencySelect();
 $("#productCurrency").addEventListener("change", render);
-$("#productSearch").addEventListener("input", render);
+$("#productSearch").addEventListener("input", () => { shownCount = PAGE_SIZE; render(); });
+if ("IntersectionObserver" in window) {
+  loadObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) loadMore();
+  }, { rootMargin: "500px 0px" });
+}
 $("#tableView").addEventListener("click", () => setView("table"));
 $("#cardView").addEventListener("click", () => setView("cards"));
 $("#downloadPdf").addEventListener("click", downloadPdf);

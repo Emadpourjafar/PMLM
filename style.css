@@ -169,3 +169,6 @@ td.stopped{color:#e0877f;font-weight:600}
 [dir=ltr] th,[dir=ltr] td{text-align:left}
 [dir=ltr] .search-field input{direction:ltr;text-align:left;padding:13px 14px 13px 46px}
 [dir=ltr] .search-icon{right:auto;left:15px}
+
+/* ---- بارگذاری تدریجی ---- */
+.load-more{text-align:center;color:#828590;font-size:10px;padding:22px 0 8px}
