@@ -169,7 +169,7 @@ function escapeHtml(value) {
 function imageMarkup(product, className = "") {
   const url = safeUrl(product.imageUrl);
   if (!url) return `<div class="image-placeholder ${className}">${t("img_missing")}</div>`;
-  return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'image-placeholder',textContent:t('img_unavailable')}))">`;
+  return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="(this.closest('.card-image-link')||this).replaceWith(Object.assign(document.createElement('div'),{className:'image-placeholder '+this.className,textContent:t('img_unavailable')}))">`;
 }
 
 function fillCurrencySelect() {
@@ -221,11 +221,17 @@ function renderCards() {
   }
   $("#cardsContainer").innerHTML = list.map(product => {
     const off = isStopped(product) ? ' class="stopped"' : "";
+    const imageUrl = safeUrl(product.imageUrl);
+    const cardImage = imageUrl
+      ? `<a class="card-image-link" href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener" aria-label="${t("view_image")}">${imageMarkup(product, "product-card-image")}</a>`
+      : imageMarkup(product, "product-card-image");
     return `<article class="product-card card">
-      ${imageMarkup(product, "product-card-image")}
-      <h3>${escapeHtml(product.name)}</h3>
+      ${cardImage}
+      <div class="card-title">
+        <h3>${escapeHtml(product.name)}</h3>
+        <div class="card-volume">${t("th_volume")}: <b dir="ltr">${escapeHtml(volumeText(product))}</b></div>
+      </div>
       <div class="product-card-prices">
-        <div><small>${t("th_volume")}</small><b><span dir="ltr">${escapeHtml(volumeText(product))}</span></b></div>
         <div><small>${t("th_rep")}</small><b${off}>${formatToman(representativePrice(product))}</b></div>
         <div><small>${t("th_retail")}</small><b${off}>${formatToman(product.retailPriceToman)}</b></div>
         <div class="card-suggested"><small>${t("th_suggested")}</small><b${off}>${suggestedText(product, key)}</b></div>

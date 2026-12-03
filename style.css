@@ -87,15 +87,20 @@ tbody tr:last-child td{border-bottom:0}
 .suggested{color:#e4c27e;font-weight:700;white-space:nowrap}
 .muted{color:#6d707a}
 .table-image-link{display:flex;align-items:center;gap:8px;color:#c9a966;text-decoration:none;white-space:nowrap}
-.table-image{width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;padding:3px}
+.table-image{width:64px;height:64px;flex:none;object-fit:contain;border-radius:8px;background:#0d0f14}
+.image-placeholder.table-image{box-sizing:border-box;min-height:0;overflow:hidden;padding:4px;font-size:8px;line-height:1.4;text-align:center}
 .table-image-link span{font-size:9px}
 .empty-state{text-align:center;color:#888;padding:30px}
 .product-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.product-card{padding:14px;border-radius:18px;min-width:0}
-.product-card-image{display:block;width:100%;height:180px;object-fit:contain;background:#fff;border-radius:12px;padding:8px}
+.product-card{display:flex;flex-direction:column;padding:14px;border-radius:18px;min-width:0}
+.product-card-image{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;background:#0d0f14;border-radius:12px}
+.card-image-link{display:block;cursor:zoom-in}
 .image-placeholder{display:grid;place-items:center;min-height:100px;border:1px dashed #3a3d46;border-radius:12px;color:#777b86;font-size:10px;background:#11131a}
-.product-card-image.image-placeholder{height:180px}
-.product-card h3{font-size:12px;line-height:1.9;margin:12px 2px;color:#f0eee8;min-height:45px}
+.product-card-image.image-placeholder{height:auto;min-height:0;aspect-ratio:1/1}
+.card-title{flex:1;margin-bottom:12px}
+.product-card h3{font-size:12px;line-height:1.9;margin:12px 2px 2px;color:#f0eee8}
+.card-volume{margin:0 2px;font-size:10px;color:#828590;text-align:end}
+.card-volume b{color:#d7d8dc;font-weight:600}
 .product-card-prices{display:grid;gap:8px}
 .product-card-prices div{border:1px solid #282b34;border-radius:10px;padding:9px}
 .product-card-prices small{display:block;color:#828590;font-size:8px;margin-bottom:5px}
@@ -130,8 +135,8 @@ tbody tr:last-child td{border-bottom:0}
   .result-primary{grid-column:auto}
   .product-cards{grid-template-columns:1fr 1fr;gap:8px}
   .product-card{padding:9px}
-  .product-card-image,.product-card-image.image-placeholder{height:125px}
-  .product-card h3{font-size:10px;min-height:55px}
+  .product-card h3{font-size:10px}
+  .card-volume{font-size:9px}
   .product-card-prices div{padding:7px}
   .product-card-prices small{font-size:7px}
   .product-card-prices b{font-size:9px}
