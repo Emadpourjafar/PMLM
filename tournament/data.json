@@ -4,10 +4,17 @@
    "id": "7nmbdh5kkk",
    "name": "پرزنت",
    "type": "present",
-   "rows": [],
+   "rows": [
+    {
+     "id": "9pv6ui8gym",
+     "name": "اکرم مهرجو",
+     "city": "صباشهر",
+     "value": 1
+    }
+   ],
    "endsAt": 1796654208714,
    "theme": "ruby"
   }
  ],
- "updated": "2026-12-07T12:31:02.187Z"
+ "updated": "2026-12-07T12:34:18.730Z"
 }
