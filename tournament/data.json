@@ -1,38 +1,4 @@
 {
- "tournaments": [
-  {
-   "id": "b3tnv82ao2",
-   "name": "نمایشی",
-   "type": "sales",
-   "rows": [
-    {
-     "id": "cqcce65brm",
-     "name": "سارا",
-     "city": "انزلی",
-     "value": 26000000
-    },
-    {
-     "id": "2vtjjnqyi6",
-     "name": "زهرا",
-     "city": "انزلی",
-     "value": 32000000
-    },
-    {
-     "id": "p24bwfdh0j",
-     "name": "پدرام",
-     "city": "تهران",
-     "value": 19000000
-    },
-    {
-     "id": "v2qnajs45q",
-     "name": "هاله",
-     "city": "قزوین",
-     "value": 34750000
-    }
-   ],
-   "endsAt": 1795882685175,
-   "theme": "violet"
-  }
- ],
- "updated": "2026-12-01T13:22:22.389Z"
+ "tournaments": [],
+ "updated": "2026-12-07T12:25:21.748Z"
 }
