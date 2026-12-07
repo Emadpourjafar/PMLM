@@ -1,4 +1,12 @@
 {
- "tournaments": [],
- "updated": "2026-12-07T12:25:21.748Z"
+ "tournaments": [
+  {
+   "id": "7nmbdh5kkk",
+   "name": "پرزنت",
+   "type": "present",
+   "rows": [],
+   "endsAt": 1796654208714
+  }
+ ],
+ "updated": "2026-12-07T12:26:49.016Z"
 }
