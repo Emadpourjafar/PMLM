@@ -52,6 +52,7 @@ let rates = null;
 let currentView = "table";
 let productsState = "loading"; // loading | ok | error
 let ratesState = "loading";    // loading | live | cached | none
+let ratesMeta = null;          // تاریخ و ساعت ثبت نرخ‌ها (از API یا حافظه‌ی ذخیره‌شده)
 
 function getCachedRates() {
   try {
@@ -418,6 +419,7 @@ async function loadRates() {
     if (!response.ok) throw new Error("HTTP");
     const parsed = parseRatesPayload(await response.json());
     rates = parsed.rates;
+    ratesMeta = parsed.meta;
     try {
       localStorage.setItem(CACHE, JSON.stringify(parsed.rates));
       localStorage.setItem(META, JSON.stringify(parsed.meta));
@@ -426,6 +428,7 @@ async function loadRates() {
   } catch {
     if (cached.rates && typeof cached.rates === "object") {
       rates = cached.rates;
+      ratesMeta = cached.meta;
       ratesState = "cached";
     } else {
       ratesState = "none";
@@ -446,6 +449,14 @@ function pdfDateText() {
   return `${date} - ${time}`;
 }
 
+// زمان ثبت نرخ (از خود API): نشان می‌دهد PDF با کدام نرخ ساخته شده است
+function pdfRateTime() {
+  const meta = ratesMeta;
+  const text = [meta?.date, meta?.time].filter(Boolean).join(" ").trim();
+  if (!text) return "";
+  return isEn() ? text : text.replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+}
+
 async function downloadPdf() {
   const key = $("#productCurrency").value;
   if (!key || !products.length || !getRate(key)) return;
@@ -464,6 +475,9 @@ async function downloadPdf() {
       dateText: pdfDateText(),
       currencyLabel: t("pdf_currency"),
       currencyText: `${cName(key)} (${cUnit(key)})`,
+      rateLabel: t("pdf_rate", cName(key)),
+      rateText: `${fmt(getRate(key))} ${t("toman")}`,
+      rateTime: pdfRateTime(),
       headers: {
         name: t("th_name"),
         volume: t("th_volume"),

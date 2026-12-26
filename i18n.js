@@ -90,6 +90,7 @@
       pdf_title: "لیست قیمت محصولات",
       pdf_date: "تاریخ",
       pdf_currency: "ارز نمایش قیمت‌ها",
+      pdf_rate: "نرخ {0}",
       pdf_page: "صفحه {0} از {1}"
     },
     en: {
@@ -179,6 +180,7 @@
       pdf_title: "Product Price List",
       pdf_date: "Date",
       pdf_currency: "Currency of displayed prices",
+      pdf_rate: "{0} rate",
       pdf_page: "Page {0} of {1}"
     }
   };

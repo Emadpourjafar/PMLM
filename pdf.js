@@ -74,8 +74,10 @@
 
     drawText(ctx, o.siteName, 800, 21, "#1d1a2b", startX, 46, startAlign);
     drawText(ctx, o.title, 600, 13, "#5b5670", startX, 72, startAlign);
-    drawText(ctx, `${o.dateLabel}: ${o.dateText}`, 600, 12, "#2b2838", endX, 46, endAlign);
-    drawText(ctx, `${o.currencyLabel}: ${o.currencyText}`, 500, 11.5, "#5b5670", endX, 72, endAlign);
+    drawText(ctx, `${o.dateLabel}: ${o.dateText}`, 600, 12, "#2b2838", endX, 34, endAlign);
+    drawText(ctx, `${o.currencyLabel}: ${o.currencyText}`, 500, 11.5, "#5b5670", endX, 52, endAlign);
+    const rateLine = `${o.rateLabel}: ${o.rateText}` + (o.rateTime ? ` (${o.rateTime})` : "");
+    drawText(ctx, rateLine, 700, 11.5, "#3b1d8f", endX, 70, endAlign);
 
     const grad = ctx.createLinearGradient(MARGIN, 0, PAGE_W - MARGIN, 0);
     grad.addColorStop(0, "#6a2de0");
