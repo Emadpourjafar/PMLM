@@ -98,8 +98,20 @@ function suggestedPrice(product, currencyKey) {
   return (price * multiplier) / rate;
 }
 
-// حجم/تعداد از ستون «حجم محصول» اکسل؛ خالی → «-»
-const volumeText = (product) => (product.volume ? product.volume : "-");
+// قیمت مصرف‌کننده در ایران ÷ نرخ لحظه‌ای ارز (بدون هیچ ضریب دیگری)
+function retailInCurrency(product, currencyKey) {
+  const price = product.retailPriceToman;
+  const rate = getRate(currencyKey);
+  if (price == null || !rate) return null;
+  return price / rate;
+}
+
+function retailConvText(product, key) {
+  if (isStopped(product)) return t("price_stopped");
+  if (!key) return t("choose_currency_short");
+  const value = retailInCurrency(product, key);
+  return value == null ? t("price_unavailable") : `${fmt(value)} ${cUnit(key)}`;
+}
 
 function suggestedText(product, key) {
   if (isStopped(product)) return t("price_stopped");
@@ -136,6 +148,7 @@ function matchesSearch(product, query, currencyKey) {
   const prices = [
     priceHaystack(product.retailPriceToman),
     priceHaystack(representativePrice(product)),
+    priceHaystack(retailInCurrency(product, currencyKey)),
     priceHaystack(suggestedPrice(product, currencyKey))
   ].join(" ");
   return tokens.every(token => {
@@ -169,7 +182,7 @@ function escapeHtml(value) {
 function imageMarkup(product, className = "") {
   const url = safeUrl(product.imageUrl);
   if (!url) return `<div class="image-placeholder ${className}">${t("img_missing")}</div>`;
-  return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="(this.closest('.card-image-link')||this).replaceWith(Object.assign(document.createElement('div'),{className:'image-placeholder '+this.className,textContent:t('img_unavailable')}))">`;
+  return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(product.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'image-placeholder',textContent:t('img_unavailable')}))">`;
 }
 
 function fillCurrencySelect() {
@@ -185,99 +198,62 @@ function fillCurrencySelect() {
   select.value = current;
 }
 
-/* ---------- بارگذاری تدریجی (اسکرول بی‌پایان): هر بار ۲۰ محصول ---------- */
-const PAGE_SIZE = "IntersectionObserver" in window ? 20 : Infinity;
-let shownCount = PAGE_SIZE;   // تعداد محصولاتی که اجازه نمایش دارند
-let filtered = [];            // نتیجه‌ی فعلی جستجو
-let loadObserver = null;
-
-function rowHtml(product, key) {
-  const stoppedAttr = isStopped(product) ? ' class="stopped"' : "";
-  const image = safeUrl(product.imageUrl);
-  const imageCell = image
-    ? `<a class="table-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener">${imageMarkup(product, "table-image")}<span>${t("view_image")}</span></a>`
-    : `<span class="muted">${t("no_image_cell")}</span>`;
-  return `<tr>
-      <td class="product-name">${escapeHtml(product.name)}</td>
-      <td><span dir="ltr">${escapeHtml(volumeText(product))}</span></td>
-      <td${stoppedAttr}>${formatToman(representativePrice(product))}</td>
-      <td${stoppedAttr}>${formatToman(product.retailPriceToman)}</td>
-      <td class="suggested${isStopped(product) ? " stopped" : ""}">${suggestedText(product, key)}</td>
-      <td>${imageCell}</td>
-    </tr>`;
-}
-
-function cardHtml(product, key) {
-  const off = isStopped(product) ? ' class="stopped"' : "";
-  const imageUrl = safeUrl(product.imageUrl);
-  const cardImage = imageUrl
-    ? `<a class="card-image-link" href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener" aria-label="${t("view_image")}">${imageMarkup(product, "product-card-image")}</a>`
-    : imageMarkup(product, "product-card-image");
-  return `<article class="product-card card">
-      ${cardImage}
-      <div class="card-title">
-        <h3>${escapeHtml(product.name)}</h3>
-        <div class="card-volume">${t("th_volume")}: <b dir="ltr">${escapeHtml(volumeText(product))}</b></div>
-      </div>
-      <div class="product-card-prices">
-        <div><small>${t("th_rep")}</small><b${off}>${formatToman(representativePrice(product))}</b></div>
-        <div><small>${t("th_retail")}</small><b${off}>${formatToman(product.retailPriceToman)}</b></div>
-        <div class="card-suggested"><small>${t("th_suggested")}</small><b${off}>${suggestedText(product, key)}</b></div>
-      </div>
-    </article>`;
-}
-
-// نشانگر «بارگذاری بیشتر»: فقط وقتی محصول نمایش‌داده‌نشده باقی مانده باشد دیده می‌شود
-function updateLoadMore() {
-  const more = filtered.length > shownCount;
-  const marker = $("#loadMore");
-  marker.hidden = !more;
-  if (!loadObserver) return;
-  loadObserver.unobserve(marker);
-  if (more) loadObserver.observe(marker);
-}
-
-function loadMore() {
-  if (filtered.length <= shownCount) return;
-  const key = $("#productCurrency").value;
-  const from = shownCount;
-  shownCount = from + PAGE_SIZE;
-  const chunk = filtered.slice(from, shownCount);
-  if (currentView === "table") {
-    $("#productTableBody").insertAdjacentHTML("beforeend", chunk.map(product => rowHtml(product, key)).join(""));
-  } else {
-    $("#cardsContainer").insertAdjacentHTML("beforeend", chunk.map(product => cardHtml(product, key)).join(""));
-  }
-  updateLoadMore();
-}
-
 function renderTable() {
   const key = $("#productCurrency").value;
+  $("#retailConvHeading").textContent = key
+    ? t("th_retail_conv", cUnit(key))
+    : t("th_retail_conv_none");
   $("#suggestedHeading").textContent = key
     ? `${t("th_suggested")} (${cUnit(key)})`
     : t("th_suggested");
-  if (!filtered.length) {
+  const list = visibleProducts();
+  if (!list.length) {
     $("#productTableBody").innerHTML = `<tr><td colspan="6" class="empty-state">${t("no_results")}</td></tr>`;
     return;
   }
-  $("#productTableBody").innerHTML = filtered.slice(0, shownCount).map(product => rowHtml(product, key)).join("");
+  $("#productTableBody").innerHTML = list.map(product => {
+    const stoppedAttr = isStopped(product) ? ' class="stopped"' : "";
+    const image = safeUrl(product.imageUrl);
+    const imageCell = image
+      ? `<a class="table-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener">${imageMarkup(product, "table-image")}<span>${t("view_image")}</span></a>`
+      : `<span class="muted">${t("no_image_cell")}</span>`;
+    return `<tr>
+      <td class="product-name">${escapeHtml(product.name)}</td>
+      <td${stoppedAttr}>${formatToman(representativePrice(product))}</td>
+      <td${stoppedAttr}>${formatToman(product.retailPriceToman)}</td>
+      <td class="suggested${isStopped(product) ? " stopped" : ""}">${retailConvText(product, key)}</td>
+      <td class="suggested${isStopped(product) ? " stopped" : ""}">${suggestedText(product, key)}</td>
+      <td>${imageCell}</td>
+    </tr>`;
+  }).join("");
 }
 
 function renderCards() {
   const key = $("#productCurrency").value;
-  if (!filtered.length) {
+  const list = visibleProducts();
+  if (!list.length) {
     $("#cardsContainer").innerHTML = `<div class="card empty-state search-empty">${t("no_results")}</div>`;
     return;
   }
-  $("#cardsContainer").innerHTML = filtered.slice(0, shownCount).map(product => cardHtml(product, key)).join("");
+  $("#cardsContainer").innerHTML = list.map(product => {
+    const off = isStopped(product) ? ' class="stopped"' : "";
+    return `<article class="product-card card">
+      ${imageMarkup(product, "product-card-image")}
+      <h3>${escapeHtml(product.name)}</h3>
+      <div class="product-card-prices">
+        <div><small>${t("th_rep")}</small><b${off}>${formatToman(representativePrice(product))}</b></div>
+        <div><small>${t("th_retail")}</small><b${off}>${formatToman(product.retailPriceToman)}</b></div>
+        <div class="card-suggested"><small>${key ? t("th_retail_conv", cUnit(key)) : t("th_retail_conv_none")}</small><b${off}>${retailConvText(product, key)}</b></div>
+        <div class="card-suggested"><small>${t("th_suggested")}</small><b${off}>${suggestedText(product, key)}</b></div>
+      </div>
+    </article>`;
+  }).join("");
 }
 
 function render() {
-  filtered = visibleProducts();
   if (currentView === "table") renderTable();
   else renderCards();
-  updateLoadMore();
-  const shown = filtered.length;
+  const shown = visibleProducts().length;
   const searching = ($("#productSearch")?.value || "").trim() !== "";
   $("#productCount").textContent = searching
     ? t("count_filtered", fmt(shown), fmt(products.length))
@@ -340,16 +316,15 @@ function excelRows(workbook) {
     if (!sheet || !sheet["!ref"]) continue;
     const range = XLSX.utils.decode_range(sheet["!ref"]);
     const cell = (r, c) => sheet[XLSX.utils.encode_cell({ r, c })];
-    let headerRow = -1, nameCol = -1, retailCol = -1, volumeCol = -1;
+    let headerRow = -1, nameCol = -1, retailCol = -1;
     for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 9) && headerRow < 0; r++) {
-      let nameAt = -1, retailAt = -1, volumeAt = -1;
+      let nameAt = -1, retailAt = -1;
       for (let c = range.s.c; c <= range.e.c; c++) {
         const text = cell(r, c) ? String(cell(r, c).v ?? "") : "";
         if (nameAt < 0 && has(text, ["نام", "محصول"])) nameAt = c;
         if (retailAt < 0 && has(text, ["مصرف"])) retailAt = c;
-        if (volumeAt < 0 && has(text, ["حجم"])) volumeAt = c;
       }
-      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; volumeCol = volumeAt; }
+      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; }
     }
     if (headerRow < 0) continue;
     const imageCol = nameCol > range.s.c ? nameCol - 1 : -1;
@@ -362,8 +337,7 @@ function excelRows(workbook) {
       list.push({
         name,
         imageUrl: linkCell?.l?.Target || "",
-        retailPriceToman: excelPrice(cell(r, retailCol)),
-        volume: volumeCol >= 0 && cell(r, volumeCol) ? String(cell(r, volumeCol).v ?? "").trim() : ""
+        retailPriceToman: excelPrice(cell(r, retailCol))
       });
     }
     if (list.length) return list;
@@ -396,8 +370,7 @@ async function loadProducts() {
     products = (Array.isArray(raw) ? raw : []).map(item => ({
       name: String(item?.name ?? ""),
       imageUrl: item?.imageUrl ?? "",
-      retailPriceToman: validRetail(item?.retailPriceToman),
-      volume: String(item?.volume ?? "").trim()
+      retailPriceToman: validRetail(item?.retailPriceToman)
     }));
     productsState = "ok";
     render();
@@ -482,16 +455,16 @@ async function downloadPdf() {
       currencyText: `${cName(key)} (${cUnit(key)})`,
       headers: {
         name: t("th_name"),
-        volume: t("th_volume"),
         rep: t("th_rep"),
         retail: t("th_retail"),
+        retailConv: t("th_retail_conv", cUnit(key)),
         suggested: `${t("th_suggested")} (${cUnit(key)})`
       },
       rows: products.map(product => ({
         name: product.name,
-        volume: volumeText(product),
         rep: formatToman(representativePrice(product)),
         retail: formatToman(product.retailPriceToman),
+        retailConv: retailConvText(product, key),
         suggested: suggestedText(product, key),
         stopped: isStopped(product)
       })),
@@ -518,12 +491,7 @@ window.onLangChange = function () {
 
 fillCurrencySelect();
 $("#productCurrency").addEventListener("change", render);
-$("#productSearch").addEventListener("input", () => { shownCount = PAGE_SIZE; render(); });
-if ("IntersectionObserver" in window) {
-  loadObserver = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) loadMore();
-  }, { rootMargin: "500px 0px" });
-}
+$("#productSearch").addEventListener("input", render);
 $("#tableView").addEventListener("click", () => setView("table"));
 $("#cardView").addEventListener("click", () => setView("cards"));
 $("#downloadPdf").addEventListener("click", downloadPdf);

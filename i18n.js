@@ -48,7 +48,7 @@
       brand_sub_products: "فهرست و قیمت محصولات",
       products_h1: "لیست قیمت <em>محصولات</em>",
       products_hero_p: "قیمت پیشنهادی فروش با توجه به ارز انتخاب‌شده و نرخ روز محاسبه می‌شود.",
-      label_show_currency: "نمایش قیمت پیشنهادی به ارز",
+      label_show_currency: "نمایش قیمت‌ها به ارز",
       view_group_aria: "نحوه نمایش محصولات",
       view_table: "نمایش جدولی",
       view_cards: "نمایش کارتی",
@@ -61,9 +61,10 @@
       count_loading: "در حال بارگذاری محصولات...",
       rate_hint_initial: "قیمت پیشنهادی پس از دریافت نرخ نمایش داده می‌شود.",
       th_name: "نام محصول",
-      th_volume: "حجم/تعداد",
       th_rep: "قیمت نماینده در ایران",
       th_retail: "قیمت مصرف‌کننده در ایران",
+      th_retail_conv: "قیمت مصرف‌کننده در ایران به {0}",
+      th_retail_conv_none: "قیمت مصرف‌کننده در ایران به ارز",
       th_suggested: "قیمت پیشنهادی فروش",
       th_image: "تصویر محصول",
       loading_row: "در حال بارگذاری...",
@@ -75,7 +76,6 @@
       rate_missing: "نرخ ارز انتخاب‌شده در دسترس نیست.",
       rate_choose: "برای محاسبه قیمت پیشنهادی، ارز را انتخاب کنید.",
       no_results: "محصولی پیدا نشد",
-      loading_more: "در حال بارگذاری محصولات بیشتر...",
       price_stopped: "توقف تولید",
       price_unavailable: "قیمت ناموجود",
       choose_currency_short: "ارز را انتخاب کنید",
@@ -88,7 +88,7 @@
 
       pdf_title: "لیست قیمت محصولات",
       pdf_date: "تاریخ",
-      pdf_currency: "ارز قیمت پیشنهادی",
+      pdf_currency: "ارز نمایش قیمت‌ها",
       pdf_page: "صفحه {0} از {1}"
     },
     en: {
@@ -136,7 +136,7 @@
       brand_sub_products: "Product list & prices",
       products_h1: "Product <em>Price List</em>",
       products_hero_p: "The suggested selling price is calculated from the selected currency and today's rate.",
-      label_show_currency: "Show suggested price in currency",
+      label_show_currency: "Show prices in currency",
       view_group_aria: "Product display mode",
       view_table: "Table view",
       view_cards: "Card view",
@@ -149,9 +149,10 @@
       count_loading: "Loading products...",
       rate_hint_initial: "The suggested price appears once the rate is fetched.",
       th_name: "Product name",
-      th_volume: "Volume / Count",
       th_rep: "Representative price in Iran",
       th_retail: "Consumer price in Iran",
+      th_retail_conv: "Consumer price in Iran in {0}",
+      th_retail_conv_none: "Consumer price in Iran in currency",
       th_suggested: "Suggested selling price",
       th_image: "Product image",
       loading_row: "Loading...",
@@ -163,7 +164,6 @@
       rate_missing: "The selected currency's rate is unavailable.",
       rate_choose: "Select a currency to calculate the suggested price.",
       no_results: "No products found",
-      loading_more: "Loading more products...",
       price_stopped: "Discontinued",
       price_unavailable: "Price unavailable",
       choose_currency_short: "Select a currency",
@@ -176,7 +176,7 @@
 
       pdf_title: "Product Price List",
       pdf_date: "Date",
-      pdf_currency: "Suggested price currency",
+      pdf_currency: "Currency of displayed prices",
       pdf_page: "Page {0} of {1}"
     }
   };

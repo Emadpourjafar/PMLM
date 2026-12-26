@@ -8,7 +8,7 @@
   const MARGIN = 30;
   const COPYRIGHT = "Copyright: Emad Pourjafar";
   const FONT = '"Vazirmatn", Tahoma, "Segoe UI", Arial, sans-serif';
-  const COLS = [["name", 226], ["volume", 80], ["rep", 138], ["retail", 138], ["suggested", 152]];
+  const COLS = [["name", 190], ["rep", 124], ["retail", 124], ["retailConv", 124], ["suggested", 172]];
   const LINE_H = 17, ROW_PAD = 8, HEAD_PAD = 10, TOP = 104, BOTTOM = PAGE_H - 52;
 
   const hasArabic = (text) => /[\u0600-\u06FF]/.test(text);
@@ -95,7 +95,7 @@
       const x = rtl ? box.left + box.width - 9 : box.left + 9;
       const startY = top + (height - lines.length * LINE_H) / 2 + LINE_H / 2;
       lines.forEach((line, i) => {
-        const stopped = opts.stopped && key !== "name" && key !== "volume";
+        const stopped = opts.stopped && key !== "name";
         const color = stopped ? "#c0392b" : (opts.color?.[key] || opts.defaultColor);
         const weight = stopped ? 800 : (opts.weight?.[key] || opts.defaultWeight);
         drawText(ctx, line, weight, opts.size, color, x, startY + i * LINE_H, rtl ? "right" : "left");
@@ -156,7 +156,7 @@
         if (i % 2 === 1) { ctx.fillStyle = "#f8f6fd"; ctx.fillRect(MARGIN, y, PAGE_W - 2 * MARGIN, row.h); }
         drawCells(ctx, o, row.cells, y, row.h, {
           size: 11.5, stopped: row.stopped, defaultColor: "#22202e", defaultWeight: 500,
-          color: { suggested: "#4c1fb8" }, weight: { rep: 600, retail: 600, suggested: 700 }
+          color: { suggested: "#4c1fb8" }, weight: { rep: 600, retail: 600, retailConv: 600, suggested: 700 }
         });
         y += row.h;
         ctx.fillStyle = "#e7e3f1";
