@@ -8,7 +8,7 @@
   const MARGIN = 30;
   const COPYRIGHT = "Copyright: Emad Pourjafar";
   const FONT = '"Vazirmatn", Tahoma, "Segoe UI", Arial, sans-serif';
-  const COLS = [["name", 190], ["rep", 124], ["retail", 124], ["retailConv", 124], ["suggested", 172]];
+  const COLS = [["name", 160], ["volume", 74], ["rep", 116], ["retail", 116], ["retailConv", 116], ["suggested", 152]];
   const LINE_H = 17, ROW_PAD = 8, HEAD_PAD = 10, TOP = 104, BOTTOM = PAGE_H - 52;
 
   const hasArabic = (text) => /[\u0600-\u06FF]/.test(text);

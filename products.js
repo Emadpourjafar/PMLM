@@ -144,7 +144,7 @@ function priceHaystack(value) {
 function matchesSearch(product, query, currencyKey) {
   const tokens = normalizeText(query).split(" ").filter(Boolean);
   if (!tokens.length) return true;
-  const name = normalizeText(product.name);
+  const name = normalizeText(`${product.name} ${product.volume || ""}`);
   const prices = [
     priceHaystack(product.retailPriceToman),
     priceHaystack(representativePrice(product)),
@@ -208,7 +208,7 @@ function renderTable() {
     : t("th_suggested");
   const list = visibleProducts();
   if (!list.length) {
-    $("#productTableBody").innerHTML = `<tr><td colspan="6" class="empty-state">${t("no_results")}</td></tr>`;
+    $("#productTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">${t("no_results")}</td></tr>`;
     return;
   }
   $("#productTableBody").innerHTML = list.map(product => {
@@ -219,6 +219,7 @@ function renderTable() {
       : `<span class="muted">${t("no_image_cell")}</span>`;
     return `<tr>
       <td class="product-name">${escapeHtml(product.name)}</td>
+      <td class="product-volume">${product.volume ? escapeHtml(product.volume) : '<span class="muted">—</span>'}</td>
       <td${stoppedAttr}>${formatToman(representativePrice(product))}</td>
       <td${stoppedAttr}>${formatToman(product.retailPriceToman)}</td>
       <td class="suggested${isStopped(product) ? " stopped" : ""}">${retailConvText(product, key)}</td>
@@ -240,6 +241,7 @@ function renderCards() {
     return `<article class="product-card card">
       ${imageMarkup(product, "product-card-image")}
       <h3>${escapeHtml(product.name)}</h3>
+      ${product.volume ? `<p class="product-volume-line">${t("th_volume")}: ${escapeHtml(product.volume)}</p>` : ""}
       <div class="product-card-prices">
         <div><small>${t("th_rep")}</small><b${off}>${formatToman(representativePrice(product))}</b></div>
         <div><small>${t("th_retail")}</small><b${off}>${formatToman(product.retailPriceToman)}</b></div>
@@ -279,7 +281,7 @@ function setView(view) {
 
 function showProductsError() {
   $("#productCount").textContent = t("products_load_failed");
-  $("#productTableBody").innerHTML = `<tr><td colspan="6" class="empty-state">${t("products_file_missing")}</td></tr>`;
+  $("#productTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">${t("products_file_missing")}</td></tr>`;
 }
 
 /* ---------- خواندن لیست محصولات از فایل اکسل (products.xlsx) ----------
@@ -295,6 +297,12 @@ function loadScript(src) {
     script.onerror = () => reject(new Error("LIB"));
     document.head.appendChild(script);
   });
+}
+
+// متن سلول «حجم / تعداد»: همان چیزی که در اکسل نمایش داده می‌شود (مثلاً «۱۰۰ میل»)
+function excelText(cell) {
+  if (!cell || cell.v == null) return "";
+  return String(cell.w != null && cell.w !== "" ? cell.w : cell.v).trim();
 }
 
 function excelPrice(cell) {
@@ -316,15 +324,16 @@ function excelRows(workbook) {
     if (!sheet || !sheet["!ref"]) continue;
     const range = XLSX.utils.decode_range(sheet["!ref"]);
     const cell = (r, c) => sheet[XLSX.utils.encode_cell({ r, c })];
-    let headerRow = -1, nameCol = -1, retailCol = -1;
+    let headerRow = -1, nameCol = -1, retailCol = -1, volumeCol = -1;
     for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 9) && headerRow < 0; r++) {
-      let nameAt = -1, retailAt = -1;
+      let nameAt = -1, retailAt = -1, volumeAt = -1;
       for (let c = range.s.c; c <= range.e.c; c++) {
         const text = cell(r, c) ? String(cell(r, c).v ?? "") : "";
         if (nameAt < 0 && has(text, ["نام", "محصول"])) nameAt = c;
         if (retailAt < 0 && has(text, ["مصرف"])) retailAt = c;
+        if (volumeAt < 0 && (has(text, ["حجم"]) || has(text, ["تعداد"]))) volumeAt = c;
       }
-      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; }
+      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; volumeCol = volumeAt; }
     }
     if (headerRow < 0) continue;
     const imageCol = nameCol > range.s.c ? nameCol - 1 : -1;
@@ -337,6 +346,7 @@ function excelRows(workbook) {
       list.push({
         name,
         imageUrl: linkCell?.l?.Target || "",
+        volume: volumeCol >= 0 ? excelText(cell(r, volumeCol)) : "",
         retailPriceToman: excelPrice(cell(r, retailCol))
       });
     }
@@ -370,6 +380,7 @@ async function loadProducts() {
     products = (Array.isArray(raw) ? raw : []).map(item => ({
       name: String(item?.name ?? ""),
       imageUrl: item?.imageUrl ?? "",
+      volume: String(item?.volume ?? "").trim(),
       retailPriceToman: validRetail(item?.retailPriceToman)
     }));
     productsState = "ok";
@@ -455,6 +466,7 @@ async function downloadPdf() {
       currencyText: `${cName(key)} (${cUnit(key)})`,
       headers: {
         name: t("th_name"),
+        volume: t("th_volume"),
         rep: t("th_rep"),
         retail: t("th_retail"),
         retailConv: t("th_retail_conv", cUnit(key)),
@@ -462,6 +474,7 @@ async function downloadPdf() {
       },
       rows: products.map(product => ({
         name: product.name,
+        volume: product.volume || "—",
         rep: formatToman(representativePrice(product)),
         retail: formatToman(product.retailPriceToman),
         retailConv: retailConvText(product, key),
