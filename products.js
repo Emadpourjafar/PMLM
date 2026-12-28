@@ -215,9 +215,14 @@ function renderTable() {
   $("#productTableBody").innerHTML = list.map(product => {
     const stoppedAttr = isStopped(product) ? ' class="stopped"' : "";
     const image = safeUrl(product.imageUrl);
-    const imageCell = image
-      ? `<a class="table-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener">${imageMarkup(product, "table-image")}<span>${t("view_image")}</span></a>`
+    const catalog = safeUrl(product.catalogUrl);
+    const imagePart = image
+      ? `<a class="table-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener" title="${escapeHtml(t("view_image"))}">${imageMarkup(product, "table-image")}</a>`
       : `<span class="muted">${t("no_image_cell")}</span>`;
+    const catalogPart = catalog
+      ? `<a class="catalog-link" href="${escapeHtml(catalog)}" target="_blank" rel="noopener">${t("view_catalog")}</a>`
+      : "";
+    const imageCell = `<div class="image-cell">${imagePart}${catalogPart}</div>`;
     return `<tr>
       <td class="product-name">${escapeHtml(product.name)}</td>
       <td class="product-volume">${product.volume ? escapeHtml(product.volume) : '<span class="muted">—</span>'}</td>
@@ -239,14 +244,23 @@ function renderCards() {
   }
   $("#cardsContainer").innerHTML = list.map(product => {
     const off = isStopped(product) ? ' class="stopped"' : "";
+    const image = safeUrl(product.imageUrl);
+    const catalog = safeUrl(product.catalogUrl);
+    const media = image
+      ? `<a class="card-image-link" href="${escapeHtml(image)}" target="_blank" rel="noopener" title="${escapeHtml(t("view_image"))}">${imageMarkup(product, "product-card-image")}</a>`
+      : imageMarkup(product, "product-card-image");
+    const catalogChip = catalog
+      ? `<a class="catalog-chip" href="${escapeHtml(catalog)}" target="_blank" rel="noopener" title="${escapeHtml(t("view_catalog"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>${t("view_catalog")}</span></a>`
+      : "";
     return `<article class="product-card card">
-      ${imageMarkup(product, "product-card-image")}
+      ${media}
+      ${catalogChip}
       <h3>${escapeHtml(product.name)}</h3>
       ${product.volume ? `<p class="product-volume-line">${t("th_volume")}: ${escapeHtml(product.volume)}</p>` : ""}
       <div class="product-card-prices">
         <div><small>${t("th_rep")}</small><b${off}>${formatToman(representativePrice(product))}</b></div>
         <div><small>${t("th_retail")}</small><b${off}>${formatToman(product.retailPriceToman)}</b></div>
-        <div class="card-suggested"><small>${key ? t("th_retail_conv", cUnit(key)) : t("th_retail_conv_none")}</small><b${off}>${retailConvText(product, key)}</b></div>
+        <div><small>${key ? t("th_retail_conv", cUnit(key)) : t("th_retail_conv_none")}</small><b${off}>${retailConvText(product, key)}</b></div>
         <div class="card-suggested"><small>${t("th_suggested")}</small><b${off}>${suggestedText(product, key)}</b></div>
       </div>
     </article>`;
@@ -306,6 +320,16 @@ function excelText(cell) {
   return String(cell.w != null && cell.w !== "" ? cell.w : cell.v).trim();
 }
 
+// لینک سلول اکسل: هایپرلینک، متنِ آدرس، یا فرمول HYPERLINK
+function excelLink(cell) {
+  if (!cell) return "";
+  if (cell.l && cell.l.Target) return cell.l.Target;
+  const text = String(cell.v ?? "").trim();
+  if (/^https?:\/\//i.test(text)) return text;
+  const m = /HYPERLINK\(\s*"([^"]+)"/i.exec(cell.f || "");
+  return m ? m[1] : "";
+}
+
 function excelPrice(cell) {
   if (!cell) return null;
   if (cell.t === "n") return cell.v;
@@ -325,16 +349,17 @@ function excelRows(workbook) {
     if (!sheet || !sheet["!ref"]) continue;
     const range = XLSX.utils.decode_range(sheet["!ref"]);
     const cell = (r, c) => sheet[XLSX.utils.encode_cell({ r, c })];
-    let headerRow = -1, nameCol = -1, retailCol = -1, volumeCol = -1;
+    let headerRow = -1, nameCol = -1, retailCol = -1, volumeCol = -1, catalogCol = -1;
     for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 9) && headerRow < 0; r++) {
-      let nameAt = -1, retailAt = -1, volumeAt = -1;
+      let nameAt = -1, retailAt = -1, volumeAt = -1, catalogAt = -1;
       for (let c = range.s.c; c <= range.e.c; c++) {
         const text = cell(r, c) ? String(cell(r, c).v ?? "") : "";
         if (nameAt < 0 && has(text, ["نام", "محصول"])) nameAt = c;
         if (retailAt < 0 && has(text, ["مصرف"])) retailAt = c;
         if (volumeAt < 0 && (has(text, ["حجم"]) || has(text, ["تعداد"]))) volumeAt = c;
+        if (catalogAt < 0 && (has(text, ["کاتالوگ"]) || has(text, ["کاتالک"]) || has(text, ["catalog"]))) catalogAt = c;
       }
-      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; volumeCol = volumeAt; }
+      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; volumeCol = volumeAt; catalogCol = catalogAt; }
     }
     if (headerRow < 0) continue;
     const imageCol = nameCol > range.s.c ? nameCol - 1 : -1;
@@ -348,6 +373,7 @@ function excelRows(workbook) {
         name,
         imageUrl: linkCell?.l?.Target || "",
         volume: volumeCol >= 0 ? excelText(cell(r, volumeCol)) : "",
+        catalogUrl: catalogCol >= 0 ? excelLink(cell(r, catalogCol)) : "",
         retailPriceToman: excelPrice(cell(r, retailCol))
       });
     }
@@ -382,6 +408,7 @@ async function loadProducts() {
       name: String(item?.name ?? ""),
       imageUrl: item?.imageUrl ?? "",
       volume: String(item?.volume ?? "").trim(),
+      catalogUrl: item?.catalogUrl ?? "",
       retailPriceToman: validRetail(item?.retailPriceToman)
     }));
     productsState = "ok";
