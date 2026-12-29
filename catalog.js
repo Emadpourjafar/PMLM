@@ -10,7 +10,8 @@
   const LONG_EDGE_PT = 841.89;          // لبه‌ی بلند هر صفحه (مثل A4)
   const COVER_MAX = 2400;               // سقف ابعاد جلد (پیکسل)
   const CONCURRENCY = 4;
-  const YEAR_FONT = '"Playfair Display", "Cormorant Garamond", Georgia, "Times New Roman", serif';
+  const YEAR_FONT = '"Cormorant Garamond", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif';
+  const YEAR_WEIGHT = 300;              // فونت نازک (Light)
 
   const CATS = [
     { key: "beauty",    fa: "آرایشی و زیبایی",   label: "cat_beauty",    alias: ["آرایشی", "زیبایی"] },
@@ -202,7 +203,7 @@
   /* ---------- جلد: عکس int + سال میلادی ---------- */
   async function ensureYearFont() {
     try {
-      if (document.fonts && document.fonts.load) await document.fonts.load(`700 120px "Playfair Display"`, "0123456789");
+      if (document.fonts && document.fonts.load) await document.fonts.load(`${YEAR_WEIGHT} 120px "Cormorant Garamond"`, "0123456789");
     } catch { /* از فونت جایگزین استفاده می‌شود */ }
   }
 
@@ -218,13 +219,13 @@
     const dark = lum >= 150;
     const size = Math.round(w * 0.2);
     ctx.save();
-    ctx.font = `700 ${size}px ${YEAR_FONT}`;
+    ctx.font = `${YEAR_WEIGHT} ${size}px ${YEAR_FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     if ("letterSpacing" in ctx) ctx.letterSpacing = Math.round(size * 0.05) + "px";
     ctx.shadowColor = dark ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.55)";
-    ctx.shadowBlur = size * 0.12;
-    ctx.shadowOffsetY = size * 0.03;
+    ctx.shadowBlur = size * 0.06;              // سایه‌ی ملایم‌تر تا خطوط نازک تار نشوند
+    ctx.shadowOffsetY = size * 0.015;
     ctx.fillStyle = dark ? "#2a2118" : "#f6e3b4";
     ctx.fillText(String(year), w / 2, h - h * 0.06);
     ctx.restore();
