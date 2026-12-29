@@ -10,7 +10,8 @@
   const LONG_EDGE_PT = 841.89;          // لبه‌ی بلند هر صفحه (مثل A4)
   const COVER_MAX = 2400;               // سقف ابعاد جلد (پیکسل)
   const CONCURRENCY = 4;
-  const YEAR_FONT = '"Montserrat", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif';
+  const YEAR_FONT_FILE = "fonts/montserrat-latin-200-normal.woff2";   // فونت Montserrat ExtraLight روی خود سایت (بدون وابستگی به اینترنت)
+  const YEAR_FONT = '"CatalogYear", "Montserrat", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif';
   const YEAR_WEIGHT = 200;              // فونت نازک (ExtraLight)
 
   const CATS = [
@@ -201,10 +202,16 @@
   }
 
   /* ---------- جلد: عکس int + سال میلادی ---------- */
-  async function ensureYearFont() {
-    try {
-      if (document.fonts && document.fonts.load) await document.fonts.load(`${YEAR_WEIGHT} 120px "Montserrat"`, "0123456789");
-    } catch { /* از فونت جایگزین استفاده می‌شود */ }
+  let yearFontReady = null;
+  function ensureYearFont() {
+    if (!yearFontReady) yearFontReady = (async () => {
+      try {
+        const face = new FontFace("CatalogYear", `url(${YEAR_FONT_FILE})`, { weight: String(YEAR_WEIGHT), style: "normal" });
+        await face.load();
+        document.fonts.add(face);
+      } catch { /* اگر فایل فونت در دسترس نبود، فونت‌های جایگزین استفاده می‌شوند */ }
+    })();
+    return yearFontReady;
   }
 
   function drawYear(ctx, w, h, year) {
