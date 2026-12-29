@@ -50,6 +50,8 @@ const cUnit = (key) => (isEn() ? CURRENCY_EN[key][1] : currencies[key][1]);
 let products = [];
 let rates = null;
 let currentView = "table";
+// انتخاب محصولات برای «کاتالوگ شخصی‌سازی‌شده» (توسط catalog.js مدیریت می‌شود)
+const selection = { mode: false, ids: new Set() };
 let productsState = "loading"; // loading | ok | error
 let ratesState = "loading";    // loading | live | cached | none
 let ratesMeta = null;          // تاریخ و ساعت ثبت نرخ‌ها (از API یا حافظه‌ی ذخیره‌شده)
@@ -209,7 +211,7 @@ function renderTable() {
     : t("th_suggested");
   const list = visibleProducts();
   if (!list.length) {
-    $("#productTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">${t("no_results")}</td></tr>`;
+    $("#productTableBody").innerHTML = `<tr><td colspan="8" class="empty-state">${t("no_results")}</td></tr>`;
     return;
   }
   $("#productTableBody").innerHTML = list.map(product => {
@@ -223,7 +225,9 @@ function renderTable() {
       ? `<a class="catalog-link" href="${escapeHtml(catalog)}" target="_blank" rel="noopener">${t("view_catalog")}</a>`
       : "";
     const imageCell = `<div class="image-cell">${imagePart}${catalogPart}</div>`;
-    return `<tr>
+    const checked = selection.ids.has(product.id) ? " checked" : "";
+    return `<tr data-id="${product.id}"${checked ? ' class="is-selected"' : ""}>
+      <td class="sel-col"><input type="checkbox" class="sel" data-id="${product.id}" aria-label="${escapeHtml(t("sel_checkbox"))}"${checked}></td>
       <td class="product-name">${escapeHtml(product.name)}</td>
       <td class="product-volume">${product.volume ? escapeHtml(product.volume) : '<span class="muted">—</span>'}</td>
       <td${stoppedAttr}>${formatToman(representativePrice(product))}</td>
@@ -252,7 +256,9 @@ function renderCards() {
     const catalogChip = catalog
       ? `<a class="catalog-chip" href="${escapeHtml(catalog)}" target="_blank" rel="noopener" title="${escapeHtml(t("view_catalog"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>${t("view_catalog")}</span></a>`
       : "";
-    return `<article class="product-card card">
+    const checked = selection.ids.has(product.id) ? " checked" : "";
+    return `<article class="product-card card${checked ? " is-selected" : ""}" data-id="${product.id}">
+      <label class="card-select"><input type="checkbox" class="sel" data-id="${product.id}" aria-label="${escapeHtml(t("sel_checkbox"))}"${checked}><i></i></label>
       ${media}
       ${catalogChip}
       <h3>${escapeHtml(product.name)}</h3>
@@ -282,6 +288,7 @@ function render() {
   // دکمه دانلود PDF فقط بعد از انتخاب ارز نمایش داده می‌شود
   $("#downloadPdf").hidden = !key;
   $("#downloadPdf").disabled = !!key && !getRate(key);
+  if (typeof window.updateCatalogUI === "function") window.updateCatalogUI();
 }
 
 function setView(view) {
@@ -296,7 +303,7 @@ function setView(view) {
 
 function showProductsError() {
   $("#productCount").textContent = t("products_load_failed");
-  $("#productTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">${t("products_file_missing")}</td></tr>`;
+  $("#productTableBody").innerHTML = `<tr><td colspan="8" class="empty-state">${t("products_file_missing")}</td></tr>`;
 }
 
 /* ---------- خواندن لیست محصولات از فایل اکسل (products.xlsx) ----------
@@ -349,17 +356,18 @@ function excelRows(workbook) {
     if (!sheet || !sheet["!ref"]) continue;
     const range = XLSX.utils.decode_range(sheet["!ref"]);
     const cell = (r, c) => sheet[XLSX.utils.encode_cell({ r, c })];
-    let headerRow = -1, nameCol = -1, retailCol = -1, volumeCol = -1, catalogCol = -1;
+    let headerRow = -1, nameCol = -1, retailCol = -1, volumeCol = -1, catalogCol = -1, categoryCol = -1;
     for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 9) && headerRow < 0; r++) {
-      let nameAt = -1, retailAt = -1, volumeAt = -1, catalogAt = -1;
+      let nameAt = -1, retailAt = -1, volumeAt = -1, catalogAt = -1, categoryAt = -1;
       for (let c = range.s.c; c <= range.e.c; c++) {
         const text = cell(r, c) ? String(cell(r, c).v ?? "") : "";
         if (nameAt < 0 && has(text, ["نام", "محصول"])) nameAt = c;
         if (retailAt < 0 && has(text, ["مصرف"])) retailAt = c;
         if (volumeAt < 0 && (has(text, ["حجم"]) || has(text, ["تعداد"]))) volumeAt = c;
+        if (categoryAt < 0 && has(text, ["دسته"])) categoryAt = c;
         if (catalogAt < 0 && (has(text, ["کاتالوگ"]) || has(text, ["کاتالک"]) || has(text, ["catalog"]))) catalogAt = c;
       }
-      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; volumeCol = volumeAt; catalogCol = catalogAt; }
+      if (nameAt >= 0 && retailAt >= 0) { headerRow = r; nameCol = nameAt; retailCol = retailAt; volumeCol = volumeAt; catalogCol = catalogAt; categoryCol = categoryAt; }
     }
     if (headerRow < 0) continue;
     const imageCol = nameCol > range.s.c ? nameCol - 1 : -1;
@@ -374,6 +382,7 @@ function excelRows(workbook) {
         imageUrl: linkCell?.l?.Target || "",
         volume: volumeCol >= 0 ? excelText(cell(r, volumeCol)) : "",
         catalogUrl: catalogCol >= 0 ? excelLink(cell(r, catalogCol)) : "",
+        category: categoryCol >= 0 ? excelText(cell(r, categoryCol)) : "",
         retailPriceToman: excelPrice(cell(r, retailCol))
       });
     }
@@ -404,11 +413,13 @@ async function loadProducts() {
   try {
     const raw = await loadProductsRaw();
     // قیمت نماینده/پیشنهادی از فایل خوانده نمی‌شود؛ فقط name، imageUrl و retailPriceToman
-    products = (Array.isArray(raw) ? raw : []).map(item => ({
+    products = (Array.isArray(raw) ? raw : []).map((item, index) => ({
+      id: index,
       name: String(item?.name ?? ""),
       imageUrl: item?.imageUrl ?? "",
       volume: String(item?.volume ?? "").trim(),
       catalogUrl: item?.catalogUrl ?? "",
+      category: String(item?.category ?? "").trim(),
       retailPriceToman: validRetail(item?.retailPriceToman)
     }));
     productsState = "ok";

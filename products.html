@@ -14,7 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&text=0123456789&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <main class="page products-page">
@@ -61,6 +62,33 @@
     </div>
   </section>
 
+  <section class="catalog-box card" id="catalogBox">
+    <button type="button" id="catalogToggle" class="catalog-toggle" aria-expanded="false" aria-controls="catalogMenu">
+      <svg class="cat-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span class="cat-title" data-i18n="cat_build">ساخت کاتالوگ</span>
+      <svg class="cat-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="catalog-menu" id="catalogMenu">
+      <div class="catalog-menu-inner">
+        <p class="catalog-hint" data-i18n="cat_hint"></p>
+        <div class="catalog-options">
+        <button type="button" class="catalog-option" data-cat="beauty"><span class="lbl" data-i18n="cat_beauty"></span><span class="cnt" aria-hidden="true"></span></button>
+        <button type="button" class="catalog-option" data-cat="hygiene"><span class="lbl" data-i18n="cat_hygiene"></span><span class="cnt" aria-hidden="true"></span></button>
+        <button type="button" class="catalog-option" data-cat="fragrance"><span class="lbl" data-i18n="cat_fragrance"></span><span class="cnt" aria-hidden="true"></span></button>
+        <button type="button" class="catalog-option" data-cat="body"><span class="lbl" data-i18n="cat_body"></span><span class="cnt" aria-hidden="true"></span></button>
+        <button type="button" class="catalog-option" data-cat="cellulose"><span class="lbl" data-i18n="cat_cellulose"></span><span class="cnt" aria-hidden="true"></span></button>
+        <button type="button" class="catalog-option" data-cat="all"><span class="lbl" data-i18n="cat_all"></span><span class="cnt" aria-hidden="true"></span></button>
+        <button type="button" class="catalog-option" data-cat="custom"><span class="lbl" data-i18n="cat_custom"></span><span class="cnt" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="catalog-status" id="catalogStatus" hidden role="status" aria-live="polite">
+      <div class="cat-bar"><i id="catalogBar"></i></div>
+      <p id="catalogMsg"></p>
+      <button type="button" id="catalogPrint" class="cat-print" hidden></button>
+    </div>
+  </section>
+
   <section class="search-box card" role="search">
     <label for="productSearch" data-i18n="search_label">جستجو در محصولات</label>
     <div class="search-field">
@@ -79,6 +107,7 @@
       <table>
         <thead>
           <tr>
+            <th class="sel-col"></th>
             <th data-i18n="th_name">نام محصول</th>
             <th data-i18n="th_volume">حجم / تعداد</th>
             <th data-i18n="th_rep">قیمت نماینده در ایران</th>
@@ -89,7 +118,7 @@
           </tr>
         </thead>
         <tbody id="productTableBody">
-          <tr><td colspan="7" class="empty-state" data-i18n="loading_row">در حال بارگذاری...</td></tr>
+          <tr><td colspan="8" class="empty-state" data-i18n="loading_row">در حال بارگذاری...</td></tr>
         </tbody>
       </table>
     </div>
@@ -103,9 +132,19 @@
   </footer>
   <div class="cr"><span dir="ltr">Copyright: Emad Pourjafar</span></div>
 </main>
-<script src="i18n.js?v=9"></script>
+<div class="select-bar" id="selectBar" hidden>
+  <span class="sb-count" id="selectCount"></span>
+  <span class="sb-actions">
+    <button type="button" class="sb-btn" id="selAll" data-i18n="sel_all">انتخاب همه‌ی نمایش‌داده‌شده</button>
+    <button type="button" class="sb-btn" id="selClear" data-i18n="sel_clear">پاک کردن</button>
+    <button type="button" class="sb-btn primary" id="selBuild" data-i18n="sel_build">ساخت کاتالوگ</button>
+    <button type="button" class="sb-btn" id="selCancel" data-i18n="sel_cancel">انصراف</button>
+  </span>
+</div>
+<script src="i18n.js?v=11"></script>
 <script src="theme.js?v=1"></script>
 <script src="pdf.js?v=8"></script>
-<script src="products.js?v=9"></script>
+<script src="products.js?v=10"></script>
+<script src="catalog.js?v=2"></script>
 </body>
 </html>
