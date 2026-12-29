@@ -396,6 +396,8 @@
     const productCount = sections.reduce((s, x) => s + x.items.length, 0);
     if (!productCount) { setStatus(t("cat_none"), { kind: "warn" }); return; }
 
+    // کاتالوگ شخصی‌سازی‌شده: با شروع ساخت، نوار انتخاب و مربع‌ها برداشته می‌شوند
+    if (kind === "custom") setSelectMode(false);
     busy = true;
     document.body.classList.add("cat-busy");
     window.updateCatalogUI();
@@ -477,6 +479,7 @@
         blob = buildPdf(items.map(r => r.page), title); pageCount = items.length;
       }
       download(blob, title + ".pdf");
+      if (kind === "custom") { selection.ids.clear(); render(); }       // بعد از موفقیت، انتخاب‌ها پاک می‌شوند
 
       const notes = [t("cat_done", fmt(pageCount))];
       if (skipped) notes.push(t("cat_skipped", fmt(skipped)));
